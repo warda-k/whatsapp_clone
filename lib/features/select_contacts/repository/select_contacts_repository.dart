@@ -21,24 +21,22 @@ class SelectContactsRepository {
     try {
       final usersCollection = await firestore.collection('users').get();
       bool isFound = false;
+      // Every number saved for this contact, in +<country><number> form.
+      final contactNumbers = selectedContact.phones
+          .map((p) => toInternational(
+              p.normalizedNumber.isNotEmpty ? p.normalizedNumber : p.number))
+          .where((n) => n.isNotEmpty)
+          .toSet();
       for (var document in usersCollection.docs) {
         final userModel = UserModel.fromMap(document.data());
-        // debugPrint(selectedContact.phones.toString());
-        String selectedContactNumber =
-            selectedContact.phones[0].normalizedNumber.replaceAll(" ", "");
-        debugPrint(selectedContactNumber);
-
-        if (selectedContactNumber[0] != '+') {
-          selectedContactNumber = '+91' + selectedContactNumber;
-        }
-
-        if (userModel.phoneNumber == selectedContactNumber) {
+        if (contactNumbers.contains(userModel.phoneNumber)) {
           isFound = true;
           Navigator.of(context)
               .pushNamed(MobileChatScreen.routeName, arguments: {
             'name': userModel.name,
             'uid': userModel.uid,
           });
+          break;
         }
       }
       if (!isFound) {
@@ -68,4 +66,20 @@ class SelectContactsRepository {
     }
     return contactsList;
   }
+}
+
+/// Country code added to numbers saved without one (e.g. 0301 1234567).
+/// The original clone used +91 (India); change this for another country.
+const kDefaultCountryCode = '92';
+
+/// Turns "0301 123-4567", "00923011234567" or "+92 301 1234567" into "+923011234567".
+String toInternational(String raw) {
+  final hasPlus = raw.trim().startsWith('+');
+  var digits = raw.replaceAll(RegExp(r'[^0-9]'), '');
+  if (digits.isEmpty) return '';
+  if (hasPlus) return '+$digits';
+  if (digits.startsWith('00')) return '+${digits.substring(2)}';
+  if (digits.startsWith('0')) digits = digits.substring(1);
+  if (digits.startsWith(kDefaultCountryCode) && digits.length > 10) return '+$digits';
+  return '+$kDefaultCountryCode$digits';
 }

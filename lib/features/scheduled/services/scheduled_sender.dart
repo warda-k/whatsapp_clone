@@ -138,7 +138,10 @@ class ScheduledSender {
         return;
       }
 
-      for (final w in writes) {
+      // A chat with yourself writes the same documents twice (you are both sender and
+      // receiver); keep one write per document so the transaction stays valid.
+      final byPath = <String, PlannedWrite>{for (final w in writes) w.path: w};
+      for (final w in byPath.values) {
         tx.set(firestore.doc(w.path), w.data, SetOptions(merge: w.merge));
       }
 
