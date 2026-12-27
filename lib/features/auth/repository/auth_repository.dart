@@ -100,7 +100,10 @@ class AuthRepository {
           await auth.signInWithCredential(phoneAuthCredential);
         },
         verificationFailed: (error) async {
-          throw Exception(error.message);
+          // Show the reason instead of throwing it away (the original code threw an
+          // exception here that nothing caught, so NEXT seemed to do nothing).
+          // ignore: use_build_context_synchronously
+          showSnackBar(context, 'Sign-in failed (${error.code}): ${error.message ?? ''}');
         },
         codeSent: (verificationId, forceResendingToken) async {
           Navigator.pushNamed(

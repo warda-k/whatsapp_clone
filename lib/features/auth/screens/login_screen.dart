@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:whatsapp_clone/colors.dart';
 import 'package:whatsapp_clone/common/strings/strings.dart';
+import 'package:whatsapp_clone/common/utils/utils.dart';
 import 'package:whatsapp_clone/common/widgets/custom_button.dart';
 import 'package:whatsapp_clone/features/auth/controller/auth_controller.dart';
 
@@ -79,10 +80,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 width: 90,
                 child: CustomButton(
                   onPressed: () {
-                    if (_country != null && phoneController.text.isNotEmpty) {
-                      authController.signInWithPhoneNumber(context,
-                          '+${_country!.phoneCode}${phoneController.text.trim()}');
+                    // Digits only, so "300 0000001" and "300-0000001" both work.
+                    final number = phoneController.text.replaceAll(RegExp(r'[^0-9]'), '');
+                    if (_country == null || number.isEmpty) {
+                      showSnackBar(context, 'Pick your country and enter your phone number.');
+                      return;
                     }
+                    showSnackBar(context, 'Sending code to +${_country!.phoneCode} $number…');
+                    authController.signInWithPhoneNumber(
+                        context, '+${_country!.phoneCode}$number');
                   },
                   text: 'NEXT',
                 ),
